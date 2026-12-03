@@ -4,8 +4,10 @@
   <!-- Clean source deployment: 2026-07-06 -->
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="version" content="1.0.0" />
+  <meta name="version" content="1.0.1" />
   <title>三言語書斎 | EN / ZH-TW / JA</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACUElEQVR4AdSWwWsTQRTGv7fB1loEbUFNK6Q3A56LRU9SqOjJv8BWLx79B4qgoOLNg8UigkfRCOJFaUBBerKX5GBLQdRacSVB2hQ12yrk+d4shN26gWGzU+kwb3dm9r3f9+VlD+shMpjXD3Dw9RoH/hw3/ZrcOZMIWXOGLRoRSbQN8Oa3swiaiwBdBTABwiG5ZzND1gSULRpGC+EwBnjTPwPmFyAaCo8dXlVDtFh/sMh4zI2DaOGhrHd2tloPmDcGPGw1J0HIJ6mvf5jH6puZrkIZSWxoJ7Z+XfCk9WNJCWvLr7D06DK+zM90FcpQVpKGass7QIkGftaWE2vSHHZm0ZgYQCENNKOaghrIiJUO09HAYHEcPfuPpKNGqpShrMhRbNnRQP/hIkavvMap6aWuQhnKiqlGNh0NRHKcLneHge/BH9xdXMWtyier0FytsWmdVQfOlyuYXniP29WPVqG5WpOZgXdrP2xYsRzbGqsOxMgZb3aHgaljw+jx7L1qrtbYNMuKeudkEfXJ02hcHLcKzdWazAzYgNLmWHUgLdym7h8DQaWKxuOSk1D2dlMxA823C6jfuImNUslJKFs1oiZiBn6vfI4+c7LeriHfhKg5UbKBMmoeCFX8ryHaYoDaBvpPjCI3MOjMjrJVoy1AVNW/YFY+jxuQsWdkBEfv30Ph6RMnoWzVECkYTcasR335FeTokjncyUsOU6rtQQb1Dj0D0Tlx5cvW7WT2VYt6h5+rkDGgC9qbf4m+fcelN9dlXwajLveupwGErLJhi4bRMg+AvwAAAP//jT8q2AAAAAZJREFUAwAFVCIpDwnDfAAAAABJRU5ErkJggg==" />
+  <link rel="icon" type="image/svg+xml" sizes="any" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%23FFF7E6%22%2F%3E%3Crect%20x%3D%2213%22%20y%3D%229%22%20width%3D%2238%22%20height%3D%2211%22%20rx%3D%223%22%20fill%3D%22%23C47B10%22%2F%3E%3Crect%20x%3D%2218%22%20y%3D%2227%22%20width%3D%2228%22%20height%3D%2211%22%20rx%3D%223%22%20fill%3D%22%230F96A3%22%2F%3E%3Crect%20x%3D%227%22%20y%3D%2245%22%20width%3D%2250%22%20height%3D%2211%22%20rx%3D%223%22%20fill%3D%22%23E04B3C%22%2F%3E%3C%2Fsvg%3E" />
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -367,6 +369,8 @@
       display:none;
     }
     .preedit-menu.show{ display:block; }
+    /* v1.0.1：整形選單也改 fixed（同照片選單），手機矮面板不再切掉下半；位置由 setPreEditMenu 計算 */
+    #preEditMenu{ position:fixed; top:auto; left:auto; right:auto; width:228px; min-width:0; max-width:calc(100vw - 16px); max-height:calc(100vh - 16px); overflow-y:auto; z-index:60; }
     .preedit-section{
       padding:5px 7px 4px;
       color:var(--faint);
@@ -760,7 +764,7 @@
       box-shadow:inset 0 0 0 1.5px var(--panel-accent);
       border-radius:3px;
     }
-    .output-text:empty::before{
+    .output-text:empty:not([data-note])::before{
       content:attr(data-placeholder);
       color:var(--faint);
       opacity:0.65;
@@ -768,6 +772,16 @@
       font-family:var(--font-display);
       font-variation-settings:'opsz' 96,'SOFT' 100;
       pointer-events:none;
+    }
+    /* 截斷／中斷註記（v1.0.1）：用偽元素顯示，不進 textContent，複製、推敲、讀み上げ、字數都不會帶到 */
+    .output-text[data-note]::after{
+      content:attr(data-note);
+      display:block;
+      margin-top:0.4em;
+      color:var(--faint);
+      font-style:italic;
+      pointer-events:none;
+      user-select:none;
     }
 
     #out1{ color:var(--t1Color); }
@@ -3286,6 +3300,9 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
 
     // ContentEditable: update char count on input
     function handleOutputInput(which) {
+      // v1.0.1：使用者把譯文欄清空時，連同上一份譯文的截斷／中斷註記一起清掉（Codex 實作審 R2）
+      const outEl = getPanelOutput(which);
+      if (!outEl.textContent) delete outEl.dataset.note;
       updateOutputCount(which);
       if (state.diff[which] && !state.diffShowing[which]) clearDiff(which);
       hideSelectionTooltip();
@@ -3515,6 +3532,8 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
       hideSelectionTooltip();
       el.out1.textContent = '';
       el.out2.textContent = '';
+      delete el.out1.dataset.note;
+      delete el.out2.dataset.note;
       setStatus(1, '');
       setStatus(2, '');
       updateOutputCount(1);
@@ -3755,8 +3774,17 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
           new Promise((_, reject) => ctl.signal.addEventListener('abort', () => reject(new Error('安全確認がタイムアウトしました。もう一度お試しください。')), { once: true })),
         ]);
         const requestedAt = Date.now();
-        const res = await fetch(`${SHARED_API_BASE}/v1/session`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ recaptchaToken }), signal: ctl.signal });
+        // v1.0.1（同原站 v2.9.4）：計時器中止的是這裡的 fetch；AbortError 會被呼叫端當成使用者取消而不提示，改丟一般錯誤
+        const timeoutError = () => new Error('サーバーへの接続がタイムアウトしました。もう一度お試しください。');
+        let res;
+        try {
+          res = await fetch(`${SHARED_API_BASE}/v1/session`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ recaptchaToken }), signal: ctl.signal });
+        } catch (e) {
+          if (ctl.signal.aborted && isAbortError(e)) throw timeoutError();
+          throw e;
+        }
         const data = await res.json().catch(() => null);
+        if (ctl.signal.aborted) throw timeoutError(); // 讀回應本文時逾時（json 的錯誤上面被吞掉）
         if (!res.ok) {
           // 三言語書斎：錯誤只帶代碼，不帶後台／中介層的內文；缺代碼用 HTTP 狀態（Codex 實作審 R2 #0）
           const rawCode = data && typeof data === 'object' ? data.error?.code : '';
@@ -4808,7 +4836,8 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
         try {
           tx = db.transaction(['items', 'blobs'], 'readwrite');
           tx.oncomplete = () => resolve();
-          tx.onerror = () => reject(tx.error || new Error('音声ライブラリへの書き込みに失敗しました'));
+          // v1.0.1：寫入請求失敗時 error 先冒泡到這裡，此時 tx.error 可能還是 null，要改取請求本身的 error（才認得出容量不足）
+          tx.onerror = (ev) => reject(tx.error || ev?.target?.error || new Error('音声ライブラリへの書き込みに失敗しました'));
           tx.onabort = () => reject(tx.error || new Error('音声ライブラリへの書き込みが中断されました'));
           tx.objectStore('items').put(item);
           const store = tx.objectStore('blobs');
@@ -5256,7 +5285,8 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
       } catch (e) {
         if (isAbortError(e) || signal.aborted) return;
         console.warn('Save to library failed:', e);
-        const quota = e && (e.name === 'QuotaExceededError' || /quota/i.test(e.message || ''));
+        // v1.0.1：只認瀏覽器的儲存空間錯誤；後台的 quota_unavailable 不是容量不足
+        const quota = e && (e.name === 'QuotaExceededError' || (e instanceof DOMException && /quota/i.test(e.message || '')));
         showError(quota ? '容量が足りないため、保存できませんでした' : `保存に失敗しました：${formatApiError(e)}`); // TTS 錯誤的 message 是後台中文，改走代碼對照
       } finally {
         state.recording = false;
@@ -6392,12 +6422,18 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
       const open = !!show && !el.btnPreEdit.disabled;
       el.preEditMenu.classList.toggle('show', open);
       el.btnPreEdit.setAttribute('aria-expanded', open ? 'true' : 'false');
-      // 三言語書斎：日文按鈕較寬，窄螢幕上選單左緣可能超出畫面 → 往右推回
-      el.preEditMenu.style.right = '';
-      if (open) {
-        const left = el.preEditMenu.getBoundingClientRect().left;
-        if (left < 8) el.preEditMenu.style.right = `${left - 8}px`;
+      if (!open) return;
+      // v1.0.1（同原站 v2.9.4）：右緣對齊按鈕、夾在視窗內；下方放不下就改放上方（同 setOcrMenu）
+      const r = el.btnPreEdit.getBoundingClientRect();
+      const w = el.preEditMenu.offsetWidth, h = el.preEditMenu.offsetHeight;
+      const left = Math.max(8, Math.min(r.right - w, innerWidth - w - 8));
+      let top = r.bottom + 6;
+      if (top + h > innerHeight - 8) {
+        const above = r.top - 6 - h;
+        top = above >= 8 ? above : Math.max(8, innerHeight - 8 - h);
       }
+      el.preEditMenu.style.left = `${left}px`;
+      el.preEditMenu.style.top = `${top}px`;
     }
 
     el.btnPreEdit.addEventListener('click', (e) => {
@@ -6465,6 +6501,8 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
         src: srcText,
         out1: out1Text,
         out2: out2Text,
+        note1: el.out1.dataset.note || '',
+        note2: el.out2.dataset.note || '',
         detected: state.detected,
       };
 
@@ -6485,6 +6523,8 @@ a.length>D&&(D=a.length,p=0|1.25*D+7200,r=new Int8Array(p));a=u.lame_encode_buff
         el.srcCount.textContent = String(snapshot.src.length);
         el.out1.textContent = snapshot.out1;
         el.out2.textContent = snapshot.out2;
+        if (snapshot.note1) el.out1.dataset.note = snapshot.note1; // v1.0.1：截斷／中斷註記也一起復原
+        if (snapshot.note2) el.out2.dataset.note = snapshot.note2;
         state.detected = snapshot.detected;
         if (snapshot.detected) setLangChips(snapshot.detected);
         autoResizeTextarea();
@@ -7481,6 +7521,7 @@ Task: copy out ALL readable text in the image exactly as written, in its origina
     async function streamTranslate({ which, text, srcLang, tgtLang, controller, jobId }) {
       const outEl = which === 1 ? el.out1 : el.out2;
       outEl.textContent = '';
+      delete outEl.dataset.note;
 
       if (state.activeJobId !== jobId) return;
       if (controller?.signal?.aborted) return;
@@ -7596,7 +7637,8 @@ Task: copy out ALL readable text in the image exactly as written, in its origina
       const interrupted = !doneFlag || !sawFinish;
       if (truncated || interrupted) {
         if (state.activeJobId === jobId && !controller.signal.aborted) {
-          outEl.appendChild(document.createTextNode(truncated ? '\n（訳文が未完了：長さの上限を超えました）' : '\n（接続が切れたため、訳文が欠けている可能性があります）'));
+          // v1.0.1：註記放 data-note（CSS ::after 顯示），不寫進訳文
+          outEl.dataset.note = truncated ? '（訳文が未完了：長さの上限を超えました）' : '（接続が切れたため、訳文が欠けている可能性があります）';
           updateOutputCount(which);
           if (truncated) showError(`訳文 ${which} が未完了です：長さの上限を超えました。原文を分けてください。`);
           else showError(`訳文 ${which} の途中で接続が切れました。訳文が欠けている可能性があります。`);
